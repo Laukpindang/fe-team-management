@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/card'
 import { toast } from '@/components/ui/toast'
 import { apiClient } from '@/lib/apiClient'
+import { calculateTeamTaskSummary } from '@/lib/teamUtils'
 import type { Task, Team, TeamStats } from '@/types'
 
 export const Route = createFileRoute('/_authed/team/$id/')({
@@ -49,20 +50,8 @@ export const Route = createFileRoute('/_authed/team/$id/')({
 			const taskArrays = await Promise.all(taskPromises)
 			const allTeamTasks = taskArrays.flat()
 
-			let totalTasks = 0
-			let unassigned = 0
-			let inProgress = 0
-			let completed = 0
-
-			for (const event of eventItems) {
-				totalTasks += event.tasks.total
-				unassigned += event.tasks.unassigned
-				inProgress += event.tasks.inProgress
-				completed += event.tasks.completed
-			}
-
-			const completionRate =
-				totalTasks > 0 ? Math.round((completed / totalTasks) * 100) : 0
+			const { totalTasks, unassigned, inProgress, completed, completionRate } =
+				calculateTeamTaskSummary(eventItems)
 
 			return {
 				team,

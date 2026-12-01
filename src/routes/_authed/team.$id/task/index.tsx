@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/table'
 import { toast } from '@/components/ui/toast'
 import { apiClient } from '@/lib/apiClient'
+import { filterTasks } from '@/lib/teamUtils'
 import type { Event, Task, TaskStatus, TeamMember } from '@/types'
 
 export const Route = createFileRoute('/_authed/team/$id/task/')({
@@ -83,23 +84,15 @@ function TasksPage() {
 		[members]
 	)
 
-	const filteredTasks = useMemo(() => {
-		return tasks.filter((task) => {
-			if (selectedEventId !== 'all' && task.eventId !== selectedEventId) {
-				return false
-			}
-			if (selectedStatus !== 'all' && task.status !== selectedStatus) {
-				return false
-			}
-			if (searchQuery.trim()) {
-				const query = searchQuery.toLowerCase()
-				const matchTitle = task.title.toLowerCase().includes(query)
-				const matchDesc = task.description.toLowerCase().includes(query)
-				if (!matchTitle && !matchDesc) return false
-			}
-			return true
-		})
-	}, [tasks, selectedEventId, selectedStatus, searchQuery])
+	const filteredTasks = useMemo(
+		() =>
+			filterTasks(tasks, {
+				eventId: selectedEventId,
+				status: selectedStatus,
+				searchQuery
+			}),
+		[tasks, selectedEventId, selectedStatus, searchQuery]
+	)
 
 	const handleDelete = async (
 		eventId: string,

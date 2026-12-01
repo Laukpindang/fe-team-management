@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isValidEventTimeRange } from '@/lib/teamUtils'
 
 export const CreateEventSchema = z
 	.object({
@@ -7,13 +8,7 @@ export const CreateEventSchema = z
 		startTime: z.string().min(1, 'Waktu mulai wajib diisi'),
 		endTime: z.string().min(1, 'Waktu selesai wajib diisi')
 	})
-	.refine(
-		(data) => {
-			if (!data.startTime || !data.endTime) return true
-			return new Date(data.endTime) > new Date(data.startTime)
-		},
-		{
-			message: 'Waktu selesai harus setelah waktu mulai',
-			path: ['endTime']
-		}
-	)
+	.refine((data) => isValidEventTimeRange(data.startTime, data.endTime), {
+		message: 'Waktu selesai harus setelah waktu mulai',
+		path: ['endTime']
+	})
