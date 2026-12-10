@@ -1,7 +1,8 @@
 import { useForm } from '@tanstack/react-form'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { isAxiosError } from 'axios'
-import { ArrowLeftIcon } from 'lucide-react'
+import { ArrowLeftIcon, SparkleIcon } from 'lucide-react'
+import { useState } from 'react'
 
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -21,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
 import { apiClient } from '@/lib/apiClient'
+import { isoToDatetimeLocal } from '@/lib/dateUtils'
 import { CreateTaskSchema } from '@/schemas/tasks'
 import type { Event, TeamMember } from '@/types'
 
@@ -48,10 +50,13 @@ function CreateTaskPage() {
 	const { id } = Route.useParams()
 	const navigate = useNavigate()
 
+	const [loadingRecommend, setLoadingRecommend] = useState(false)
+
 	const defaultEventId = events.length > 0 ? events[0].id : ''
 
 	const form = useForm({
 		validators: {
+			// @ts-expect-error
 			onSubmit: CreateTaskSchema
 		},
 		defaultValues: {
@@ -90,6 +95,28 @@ function CreateTaskPage() {
 		}
 	})
 
+	const getRecommendation = async () => {
+		setLoadingRecommend(true)
+		try {
+			const eventId = form.getFieldValue('eventId')
+			const recommendation = await apiClient.get(
+				`/events/${eventId}/tasks/recommend`
+			)
+			if (recommendation.data) {
+				form.setFieldValue('title', recommendation.data.title)
+				form.setFieldValue('description', recommendation.data.description)
+				form.setFieldValue(
+					'dueDate',
+					isoToDatetimeLocal(recommendation.data.dueDate)
+				)
+			}
+		} catch (error) {
+			console.log(error)
+		} finally {
+			setLoadingRecommend(false)
+		}
+	}
+
 	if (events.length === 0) {
 		return (
 			<div className="max-w-md mx-auto mt-12 text-center space-y-4">
@@ -122,7 +149,7 @@ function CreateTaskPage() {
 
 	return (
 		<div className="max-w-xl mx-auto space-y-4">
-			<div>
+			<div className="flex items-center justify-between">
 				<Link
 					to="/team/$id/task"
 					params={{ id }}
@@ -131,6 +158,15 @@ function CreateTaskPage() {
 					<ArrowLeftIcon className="w-4 h-4 mr-1" />
 					Kembali ke Daftar Tugas
 				</Link>
+				<Button
+					type="button"
+					variant="outline"
+					onClick={getRecommendation}
+					disabled={loadingRecommend}
+				>
+					<SparkleIcon className="w-4 h-4 mr-1" />
+					{loadingRecommend ? 'Mengambil Rekomendasi...' : 'Rekomendasi AI'}
+				</Button>
 			</div>
 
 			<Card>
