@@ -54,6 +54,13 @@ export interface EventWithTasks extends Event {
 	tasks: Task[]
 }
 
+export interface MyTask extends Task {
+	event: {
+		id: string
+		name: string
+	}
+}
+
 export interface EventTaskStats {
 	total: number
 	unassigned: number

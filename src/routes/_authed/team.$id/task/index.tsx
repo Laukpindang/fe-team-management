@@ -253,7 +253,6 @@ function TasksPage() {
 						<TableHeader>
 							<TableRow>
 								<TableHead>Judul Tugas</TableHead>
-								<TableHead>Deskripsi</TableHead>
 								<TableHead>Event Terkait</TableHead>
 								<TableHead>Ditugaskan Kepada</TableHead>
 								<TableHead>Batas Waktu</TableHead>
@@ -265,9 +264,6 @@ function TasksPage() {
 							{filteredTasks.map((task) => (
 								<TableRow key={task.id}>
 									<TableCell className="font-medium">{task.title}</TableCell>
-									<TableCell className="max-w-xs truncate text-muted-foreground">
-										{task.description}
-									</TableCell>
 									<TableCell className="text-xs whitespace-nowrap">
 										<span className="font-medium text-foreground">
 											{eventMap.get(task.eventId) || 'Event tidak diketahui'}

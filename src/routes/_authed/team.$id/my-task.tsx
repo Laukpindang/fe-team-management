@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { isAxiosError } from 'axios'
 import { ListTodoIcon, PencilIcon } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/card'
@@ -15,48 +15,33 @@ import {
 } from '@/components/ui/table'
 import { toast } from '@/components/ui/toast'
 import { apiClient } from '@/lib/apiClient'
-import { useAuth } from '@/lib/useAuth'
-import type { EventWithTasks, TaskStatus } from '@/types'
+import type { MyTask, TaskStatus } from '@/types'
 
 export const Route = createFileRoute('/_authed/team/$id/my-task')({
 	loader: async ({ params }) => {
 		try {
-			const { data: events } = await apiClient.get<EventWithTasks[]>(
-				`/teams/${params.id}/events/with-tasks`
+			const { data: tasks } = await apiClient.get<MyTask[]>(
+				`/teams/${params.id}/my-tasks`
 			)
 
-			const eventList = events || []
-			const allTasks = eventList.flatMap((event) => event.tasks || [])
-
 			return {
-				events: eventList,
-				tasks: allTasks
+				tasks: tasks || []
 			}
 		} catch (err) {
 			console.error('Failed to load my tasks:', err)
-			return { events: [], tasks: [] }
+			return { tasks: [] }
 		}
 	},
 	component: MyTasksPage
 })
 
 function MyTasksPage() {
-	const { events, tasks } = Route.useLoaderData()
+	const { tasks } = Route.useLoaderData()
 	const { id } = Route.useParams()
-	const { user } = useAuth()
 	const router = useRouter()
 	const [updatingId, setUpdatingId] = useState<string | null>(null)
 
-	const eventMap = useMemo(
-		() => new Map(events.map((e) => [e.id, e.name])),
-		[events]
-	)
-
-	const myTasks = useMemo(() => {
-		if (!user) return tasks
-		const assigned = tasks.filter((t) => t.assigneeId === user.id)
-		return assigned.length > 0 ? assigned : tasks
-	}, [tasks, user])
+	const myTasks = tasks
 
 	const handleStatusChange = async (
 		eventId: string,
@@ -135,7 +120,7 @@ function MyTasksPage() {
 										{task.description}
 									</TableCell>
 									<TableCell className="text-xs">
-										{eventMap.get(task.eventId) || 'Event tidak diketahui'}
+										{task.event?.name || 'Event tidak diketahui'}
 									</TableCell>
 									<TableCell className="text-xs whitespace-nowrap">
 										{new Date(task.dueDate).toLocaleDateString('id-ID', {

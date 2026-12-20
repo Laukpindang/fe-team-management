@@ -99,7 +99,7 @@ function EditTaskPage() {
 			try {
 				await apiClient.patch(`/events/${task.eventId}/tasks/${taskId}`, {
 					status: value.status,
-					assigneeId: value.assigneeId ? value.assigneeId : undefined
+					assigneeId: value.assigneeId ? value.assigneeId : null
 				})
 				toast.add({
 					title: 'Sukses',
