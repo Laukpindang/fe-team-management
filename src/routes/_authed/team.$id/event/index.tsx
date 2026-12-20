@@ -15,38 +15,26 @@ import {
 } from '@/components/ui/table'
 import { toast } from '@/components/ui/toast'
 import { apiClient } from '@/lib/apiClient'
-import type { Event, Task } from '@/types'
+import type { EventWithTasks } from '@/types'
 
 export const Route = createFileRoute('/_authed/team/$id/event/')({
 	loader: async ({ params }) => {
 		try {
-			const { data: events } = await apiClient.get<Event[]>(
-				`/teams/${params.id}/events`
+			const { data: events } = await apiClient.get<EventWithTasks[]>(
+				`/teams/${params.id}/events/with-tasks`
 			)
 
-			const eventsWithTasks = await Promise.all(
-				(events || []).map(async (event) => {
-					try {
-						const { data: tasks } = await apiClient.get<Task[]>(
-							`/events/${event.id}/tasks`
-						)
-						const completedCount = (tasks || []).filter(
-							(t) => t.status === 'COMPLETED'
-						).length
-						return {
-							...event,
-							totalTasks: tasks?.length || 0,
-							completedTasks: completedCount
-						}
-					} catch {
-						return {
-							...event,
-							totalTasks: 0,
-							completedTasks: 0
-						}
-					}
-				})
-			)
+			const eventsWithTasks = (events || []).map((event) => {
+				const tasks = event.tasks || []
+				const completedCount = tasks.filter(
+					(t) => t.status === 'COMPLETED'
+				).length
+				return {
+					...event,
+					totalTasks: tasks.length,
+					completedTasks: completedCount
+				}
+			})
 
 			return { events: eventsWithTasks }
 		} catch (err) {

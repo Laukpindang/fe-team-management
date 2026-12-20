@@ -16,31 +16,20 @@ import {
 import { toast } from '@/components/ui/toast'
 import { apiClient } from '@/lib/apiClient'
 import { useAuth } from '@/lib/useAuth'
-import type { Event, Task, TaskStatus } from '@/types'
+import type { EventWithTasks, TaskStatus } from '@/types'
 
 export const Route = createFileRoute('/_authed/team/$id/my-task')({
 	loader: async ({ params }) => {
 		try {
-			const { data: events } = await apiClient.get<Event[]>(
-				`/teams/${params.id}/events`
+			const { data: events } = await apiClient.get<EventWithTasks[]>(
+				`/teams/${params.id}/events/with-tasks`
 			)
 
-			const taskPromises = (events || []).map(async (event) => {
-				try {
-					const { data: tasks } = await apiClient.get<Task[]>(
-						`/events/${event.id}/tasks`
-					)
-					return tasks || []
-				} catch {
-					return []
-				}
-			})
-
-			const taskArrays = await Promise.all(taskPromises)
-			const allTasks = taskArrays.flat()
+			const eventList = events || []
+			const allTasks = eventList.flatMap((event) => event.tasks || [])
 
 			return {
-				events: events || [],
+				events: eventList,
 				tasks: allTasks
 			}
 		} catch (err) {

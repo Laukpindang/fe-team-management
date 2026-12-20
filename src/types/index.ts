@@ -50,6 +50,10 @@ export interface Task {
 	updatedAt: string
 }
 
+export interface EventWithTasks extends Event {
+	tasks: Task[]
+}
+
 export interface EventTaskStats {
 	total: number
 	unassigned: number

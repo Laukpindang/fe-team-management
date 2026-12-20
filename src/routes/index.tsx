@@ -6,8 +6,9 @@ export const Route = createFileRoute('/')({
 
 		if (session) {
 			const hasTeam = await context.auth.checkHasTeam()
-			if (hasTeam.hasTeam)
+			if (hasTeam.hasTeam) {
 				throw redirect({ to: '/team/$id', params: { id: hasTeam.teamId } })
+			}
 			throw redirect({ to: '/onboard' })
 		}
 		throw redirect({ to: '/auth/sign-in', search: { redirect: '/' } })

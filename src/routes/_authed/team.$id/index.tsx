@@ -22,33 +22,23 @@ import {
 import { toast } from '@/components/ui/toast'
 import { apiClient } from '@/lib/apiClient'
 import { calculateTeamTaskSummary } from '@/lib/teamUtils'
-import type { Task, Team, TeamStats } from '@/types'
+import type { EventWithTasks, Team, TeamStats } from '@/types'
 
 export const Route = createFileRoute('/_authed/team/$id/')({
 	loader: async ({ params }) => {
 		try {
-			const [statsRes, teamRes] = await Promise.all([
+			const [statsRes, teamRes, eventsRes] = await Promise.all([
 				apiClient.get<TeamStats>(`/teams/${params.id}/stats`),
-				apiClient.get<Team>(`/teams/${params.id}`)
+				apiClient.get<Team>(`/teams/${params.id}`),
+				apiClient.get<EventWithTasks[]>(`/teams/${params.id}/events/with-tasks`)
 			])
 
 			const statsData = statsRes.data
 			const team = teamRes.data
+			const eventsWithTasks = eventsRes.data || []
 
 			const eventItems = statsData.events?.items || []
-			const taskPromises = eventItems.map(async (event) => {
-				try {
-					const { data: tasks } = await apiClient.get<Task[]>(
-						`/events/${event.id}/tasks`
-					)
-					return tasks || []
-				} catch {
-					return []
-				}
-			})
-
-			const taskArrays = await Promise.all(taskPromises)
-			const allTeamTasks = taskArrays.flat()
+			const allTeamTasks = eventsWithTasks.flatMap((event) => event.tasks || [])
 
 			const { totalTasks, unassigned, inProgress, completed, completionRate } =
 				calculateTeamTaskSummary(eventItems)

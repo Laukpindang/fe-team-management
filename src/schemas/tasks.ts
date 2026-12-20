@@ -19,4 +19,9 @@ export const UpdateTaskSchema = z.object({
 	assigneeId: z.string().nullable()
 })
 
-export const EditTaskSchema = UpdateTaskSchema
+export const EditTaskSchema = UpdateTaskSchema.extend({
+	title: z.string(),
+	description: z.string(),
+	dueDate: z.string(),
+	eventId: z.string()
+})

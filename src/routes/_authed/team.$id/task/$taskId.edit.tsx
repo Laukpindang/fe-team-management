@@ -21,7 +21,7 @@ import {
 import { toast } from '@/components/ui/toast'
 import { apiClient } from '@/lib/apiClient'
 import { UpdateTaskSchema } from '@/schemas/tasks'
-import type { Event, Task, TeamMember } from '@/types'
+import type { Event, EventWithTasks, Task, TeamMember } from '@/types'
 
 export const Route = createFileRoute('/_authed/team/$id/task/$taskId/edit')({
 	validateSearch: (search: Record<string, unknown>) => ({
@@ -50,17 +50,15 @@ export const Route = createFileRoute('/_authed/team/$id/task/$taskId/edit')({
 			}
 
 			if (!targetTask) {
-				for (const event of events) {
-					try {
-						const { data: task } = await apiClient.get<Task>(
-							`/events/${event.id}/tasks/${params.taskId}`
-						)
-						if (task) {
-							targetTask = task
-							break
-						}
-					} catch {}
-				}
+				try {
+					const { data: eventsWithTasks } = await apiClient.get<
+						EventWithTasks[]
+					>(`/teams/${params.id}/events/with-tasks`)
+					targetTask =
+						(eventsWithTasks || [])
+							.flatMap((event) => event.tasks || [])
+							.find((task) => task.id === params.taskId) ?? null
+				} catch {}
 			}
 
 			if (!targetTask) {
