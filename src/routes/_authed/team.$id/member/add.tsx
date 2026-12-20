@@ -1,4 +1,6 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { useForm } from '@tanstack/react-form'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { isAxiosError } from 'axios'
 import { ArrowLeftIcon, CopyIcon, UserPlusIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -10,9 +12,17 @@ import {
 	CardHeader,
 	CardTitle
 } from '@/components/ui/card'
+import {
+	Field,
+	FieldError,
+	FieldGroup,
+	FieldLabel
+} from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { apiClient } from '@/lib/apiClient'
-import type { Team } from '@/types'
+import { AddMemberSchema } from '@/schemas/team'
+import type { Team, TeamMember } from '@/types'
 
 export const Route = createFileRoute('/_authed/team/$id/member/add')({
 	loader: async ({ params }) => {
@@ -30,7 +40,42 @@ export const Route = createFileRoute('/_authed/team/$id/member/add')({
 function AddMemberPage() {
 	const { team } = Route.useLoaderData()
 	const { id } = Route.useParams()
+	const navigate = useNavigate()
 	const [copied, setCopied] = useState(false)
+
+	const form = useForm({
+		validators: {
+			onSubmit: AddMemberSchema
+		},
+		defaultValues: {
+			email: ''
+		},
+		onSubmit: async ({ value }) => {
+			try {
+				const { data: member } = await apiClient.post<TeamMember>(
+					`/teams/${id}/members`,
+					{ email: value.email.trim().toLowerCase() }
+				)
+				toast.add({
+					title: 'Sukses',
+					description: `${member.user.name} berhasil ditambahkan ke tim ${team.name}!`,
+					type: 'success'
+				})
+				navigate({ to: '/team/$id/member', params: { id } })
+			} catch (error) {
+				let message = 'Gagal menambahkan anggota'
+				if (isAxiosError(error) && error.response?.data?.message) {
+					const msg = error.response.data.message
+					message = Array.isArray(msg) ? msg.join(', ') : msg
+				}
+				toast.add({
+					title: 'Error',
+					description: message,
+					type: 'error'
+				})
+			}
+		}
+	})
 
 	const copyTeamId = () => {
 		navigator.clipboard.writeText(team.id)
@@ -62,60 +107,99 @@ function AddMemberPage() {
 						<UserPlusIcon className="w-5 h-5" />
 					</div>
 					<CardTitle className="text-xl">
-						Undang Anggota ke {team.name}
+						Tambah Anggota ke {team.name}
 					</CardTitle>
 					<CardDescription>
-						Ikuti petunjuk di bawah ini untuk menambahkan anggota baru ke dalam
-						tim Anda.
+						Tambahkan pengguna yang sudah terdaftar ke dalam tim menggunakan
+						alamat email mereka.
 					</CardDescription>
 				</CardHeader>
-				<CardContent className="space-y-6">
-					<div className="space-y-3">
-						<h3 className="text-sm font-semibold">
-							Langkah 1: Bagikan Team ID
-						</h3>
-						<p className="text-xs text-muted-foreground">
-							Kirimkan Team ID berikut kepada calon anggota yang ingin
-							bergabung:
-						</p>
-						<div className="flex items-center gap-2">
-							<div className="font-mono text-sm bg-muted border px-3 py-2 rounded-md font-semibold select-all flex-1 truncate">
-								{team.id}
-							</div>
-							<Button variant="outline" size="sm" onClick={copyTeamId}>
-								<CopyIcon className="w-4 h-4 mr-1" />
-								{copied ? 'Tersalin' : 'Salin'}
-							</Button>
-						</div>
-					</div>
+				<CardContent>
+					<form
+						onSubmit={(e) => {
+							e.preventDefault()
+							form.handleSubmit()
+						}}
+					>
+						<FieldGroup>
+							<form.Field name="email">
+								{(field) => {
+									const isInvalid =
+										field.state.meta.isTouched && !field.state.meta.isValid
+									return (
+										<Field data-invalid={isInvalid}>
+											<FieldLabel htmlFor={field.name}>
+												Email Pengguna
+											</FieldLabel>
+											<Input
+												id={field.name}
+												name={field.name}
+												type="email"
+												value={field.state.value}
+												onChange={(e) => field.handleChange(e.target.value)}
+												onBlur={field.handleBlur}
+												aria-invalid={isInvalid}
+												placeholder="Contoh: anggota@example.com"
+											/>
+											{isInvalid && (
+												<FieldError errors={field.state.meta.errors} />
+											)}
+										</Field>
+									)
+								}}
+							</form.Field>
 
-					<div className="space-y-2 border-t pt-4">
-						<h3 className="text-sm font-semibold">
-							Langkah 2: Calon Anggota Bergabung
-						</h3>
-						<ol className="list-decimal list-inside text-xs text-muted-foreground space-y-1">
-							<li>Calon anggota melakukan registrasi dan masuk ke aplikasi.</li>
-							<li>
-								Calon anggota membuka menu <strong>Gabung ke Tim</strong>.
-							</li>
-							<li>
-								Calon anggota menempelkan Team ID di atas dan klik{' '}
-								<strong>Gabung Tim</strong>.
-							</li>
-							<li>
-								Calon anggota otomatis terdaftar sebagai anggota resmi tim{' '}
-								{team.name}.
-							</li>
-						</ol>
+							<Field>
+								<form.Subscribe
+									selector={(state) => ({
+										isSubmitting: state.isSubmitting,
+										canSubmit: state.canSubmit
+									})}
+								>
+									{({ isSubmitting, canSubmit }) => (
+										<Button
+											type="submit"
+											className="w-full mt-2"
+											disabled={!canSubmit || isSubmitting}
+										>
+											{isSubmitting ? 'Menambahkan...' : 'Tambah Anggota'}
+										</Button>
+									)}
+								</form.Subscribe>
+							</Field>
+						</FieldGroup>
+					</form>
+				</CardContent>
+			</Card>
+
+			<Card>
+				<CardHeader>
+					<CardTitle className="text-base">
+						Atau Undang Melalui Team ID
+					</CardTitle>
+					<CardDescription>
+						Bagikan Team ID berikut kepada calon anggota agar dapat bergabung
+						sendiri melalui menu &quot;Gabung ke Tim&quot;.
+					</CardDescription>
+				</CardHeader>
+				<CardContent className="space-y-4">
+					<div className="flex items-center gap-2">
+						<div className="font-mono text-sm bg-muted border px-3 py-2 rounded-md font-semibold select-all flex-1 truncate">
+							{team.id}
+						</div>
+						<Button variant="outline" size="sm" onClick={copyTeamId}>
+							<CopyIcon className="w-4 h-4 mr-1" />
+							{copied ? 'Tersalin' : 'Salin'}
+						</Button>
 					</div>
 
 					<div className="pt-2">
 						<Link
 							to="/team/$id/member"
 							params={{ id }}
-							className={`w-full ${buttonVariants({ variant: 'default' })}`}
+							className={`w-full ${buttonVariants({ variant: 'outline' })}`}
 						>
-							Selesai &amp; Kembali ke Daftar Anggota
+							Kembali ke Daftar Anggota
 						</Link>
 					</div>
 				</CardContent>

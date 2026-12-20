@@ -8,3 +8,7 @@ export const CreateTeamSchema = z.object({
 export const JoinTeamSchema = z.object({
 	teamId: z.string().min(1, 'Team ID wajib diisi')
 })
+
+export const AddMemberSchema = z.object({
+	email: z.string().trim().email('Format email tidak valid')
+})
